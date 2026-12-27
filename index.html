@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>藏書查詢</title>
+<meta name="claude:search" content="匯入 Excel 或 CSV 藏書清單後，用書名、作者或 ISBN 查詢。按作品列出各集擁有的語言版本，區分實體書與電子書。">
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#17232d;--sub:#5a6b78;--line:#d5dee5;--p:#1f5c8b;color-scheme:light;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#131b22;--card:#1c2731;--ink:#e7eef3;--sub:#9db0be;--line:#31414f;--p:#8cc4ee;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#131b22;--card:#1c2731;--ink:#e7eef3;--sub:#9db0be;--line:#31414f;--p:#8cc4ee;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"PingFang TC","Noto Sans TC",sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+input[type=search]{box-sizing:border-box;width:100%;font-size:18px;padding:12px;border:2px solid var(--p);border-radius:8px;background:var(--card);color:var(--ink)}
+p{color:var(--sub);font-size:14px}
+section{background:var(--card);border-left:4px solid var(--p);padding:10px 12px;margin:12px 0}
+h2{font-size:17px;margin:0}
+.v{display:flex;gap:10px;border-top:1px solid var(--line);padding:6px 0}
+.v b{flex:0 0 4em}
+.t{display:inline-block;border:1px solid var(--p);border-radius:4px;padding:0 6px;margin:0 6px 4px 0;font-size:14px}
+.e{border-style:dashed}
+</style></head><body><main>
+<input type="search" id="q" placeholder="書名、作者或 ISBN" aria-label="搜尋藏書">
+<p id="s"></p><div id="r"></div>
+<p><label>匯入 Excel 的「Unicode 文字」檔或 UTF-8 CSV（會取代目前資料）<br><input type="file" id="f" accept=".txt,.csv,text/plain,text/csv"></label></p>
+</main><script>
+const $=i=>document.getElementById(i),K='shelf1';let D={rows:[],date:''};
+try{D=JSON.parse(localStorage.getItem(K))||D}catch(e){}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const norm=s=>String(s).normalize('NFKC').toLowerCase().replace(/[\s\-]/g,'');
+function decode(b){const u=new Uint8Array(b);
+if(u[0]==255&&u[1]==254)return new TextDecoder('utf-16le').decode(b);
+try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return null}}
+function parse(t){const R=[];let r=[],c='',q=false;t=t.replace(/^\uFEFF/,'');const d=t.includes('\t')?'\t':',';
+for(let i=0;i<t.length;i++){const x=t[i];
+if(q){if(x=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=x}
+else if(x=='"'&&c=='')q=true;else if(x==d){r.push(c);c=''}
+else if(x=='\n'){r.push(c);R.push(r);r=[];c=''}else if(x!='\r')c+=x}
+r.push(c);R.push(r);return R}
+function draw(){const q=norm($('q').value),G=new Map;
+for(const o of D.rows){if(String(o['目前本數']).trim()==='0')continue;const n=o['快速查找名'];if(!G.has(n))G.set(n,[]);G.get(n).push(o)}
+let h='',c=0;
+for(const [n,a] of G){if(q&&!a.some(o=>Object.values(o).some(v=>norm(v).includes(q))))continue;c++;
+const V=new Map;for(const o of a){const v=String(o['集數']||'').trim();if(!V.has(v))V.set(v,[]);V.get(v).push(o)}
+h+='<section><h2>'+esc(n)+'</h2><p>'+esc([...new Set(a.map(o=>o['作者']).filter(Boolean))].join('、'))+'</p>';
+for(const [v,l] of [...V].sort((x,y)=>x[0].localeCompare(y[0],undefined,{numeric:true}))){
+h+='<div class="v"><b>'+(/^\d+$/.test(v)?'第 '+v+' 集':esc(v||'單本'))+'</b><div>';
+h+=l.map(o=>{const e=(o['形式']||'').includes('電子');const k=Number(o['目前本數']);
+return '<span class="t'+(e?' e':'')+'">'+esc(o['版本語言']||'語言未填')+' '+esc(o['形式']||'形式未填')+(o['平台']?'／'+esc(o['平台']):'')+(k>1?' ×'+k:'')+'</span>'}).join('');
+h+='</div></div>'}
+h+='</section>'}
+$('r').innerHTML=h;
+$('s').textContent=!D.rows.length?'還沒有資料，請在下方匯入清單檔。':(c?'找到 '+c+' 部作品':'查不到，可換作者名或原文書名')+'。匯入日期：'+D.date}
+$('q').oninput=draw;
+$('f').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=decode(await f.arrayBuffer());
+if(t===null){$('s').textContent='匯入失敗：文字編碼不符。請在 Excel 另存為「Unicode 文字」後再匯入。';e.target.value='';return}
+const R=parse(t);
+const i=R.findIndex(r=>r.includes('快速查找名'));
+if(i<0){$('s').textContent='匯入失敗：找不到「快速查找名」欄位。';return}
+const H=R[i];D={date:new Date().toLocaleDateString('zh-TW'),rows:R.slice(i+1).map(r=>Object.fromEntries(H.map((k,j)=>[k,(r[j]||'').trim()]))).filter(o=>o['快速查找名'])};
+try{localStorage.setItem(K,JSON.stringify(D))}catch(x){}draw();e.target.value=''};
+draw();
+</script></body></html>
