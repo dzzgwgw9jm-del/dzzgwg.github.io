@@ -39,7 +39,8 @@ for(const o of D.rows){if(String(o['目前本數']).trim()==='0')continue;const 
 let h='',c=0;
 for(const [n,a] of G){if(q&&!a.some(o=>Object.values(o).some(v=>norm(v).includes(q))))continue;c++;
 const V=new Map;for(const o of a){const v=String(o['集數']||'').trim();if(!V.has(v))V.set(v,[]);V.get(v).push(o)}
-h+='<section><h2>'+esc(n)+'</h2><p>'+esc([...new Set(a.map(o=>o['作者']).filter(Boolean))].join('、'))+'</p>';
+const U=(...k)=>[...new Set(a.map(o=>k.map(x=>o[x]).find(Boolean)).filter(Boolean))].join('、');
+h+='<section><h2>'+esc(n)+'</h2><p>'+[['作者',U('作者')],['原作',U('原作')],['CP',U('cp','CP','Cp')]].filter(x=>x[1]).map(x=>x[0]+'：'+esc(x[1])).join('<br>')+'</p>';
 for(const [v,l] of [...V].sort((x,y)=>x[0].localeCompare(y[0],undefined,{numeric:true}))){
 h+='<div class="v"><b>'+(/^\d+$/.test(v)?'第 '+v+' 集':esc(v||'單本'))+'</b><div>';
 h+=l.map(o=>{const e=(o['形式']||'').includes('電子');const k=Number(o['目前本數']);
