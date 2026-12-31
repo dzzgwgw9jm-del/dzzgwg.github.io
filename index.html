@@ -24,6 +24,7 @@ nav button[aria-pressed=true]{background:var(--p);color:var(--bg)}
 <nav id="n" aria-label="書籍種類"></nav>
 <p id="s"></p><div id="r"></div>
 <p><label>匯入 Excel 的「Unicode 文字」檔或 UTF-8 CSV（會取代目前資料）<br><input type="file" id="f" accept=".txt,.csv,text/plain,text/csv"></label></p>
+<p>版本：2026-12-31 分類分頁版</p>
 </main><script>
 const $=i=>document.getElementById(i),K='shelf1';let D={rows:[],date:''};
 try{D=JSON.parse(localStorage.getItem(K))||D}catch(e){}
