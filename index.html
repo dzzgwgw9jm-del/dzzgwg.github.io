@@ -16,8 +16,12 @@ h2{font-size:17px;margin:0}
 .v b{flex:0 0 4em}
 .t{display:inline-block;border:1px solid var(--p);border-radius:4px;padding:0 6px;margin:0 6px 4px 0;font-size:14px}
 .e{border-style:dashed}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+nav button{font:inherit;font-size:14px;padding:4px 12px;border:1px solid var(--p);border-radius:6px;background:var(--card);color:var(--p)}
+nav button[aria-pressed=true]{background:var(--p);color:var(--bg)}
 </style></head><body><main>
 <input type="search" id="q" placeholder="書名、作者或 ISBN" aria-label="搜尋藏書">
+<nav id="n" aria-label="書籍種類"></nav>
 <p id="s"></p><div id="r"></div>
 <p><label>匯入 Excel 的「Unicode 文字」檔或 UTF-8 CSV（會取代目前資料）<br><input type="file" id="f" accept=".txt,.csv,text/plain,text/csv"></label></p>
 </main><script>
@@ -35,7 +39,7 @@ else if(x=='"'&&c=='')q=true;else if(x==d){r.push(c);c=''}
 else if(x=='\n'){r.push(c);R.push(r);r=[];c=''}else if(x!='\r')c+=x}
 r.push(c);R.push(r);return R}
 function draw(){const q=norm($('q').value),G=new Map;
-for(const o of D.rows){if(String(o['目前本數']).trim()==='0')continue;const n=o['快速查找名'];if(!G.has(n))G.set(n,[]);G.get(n).push(o)}
+for(const o of D.rows){if(tab&&String(o['種類']||'').trim()!==tab)continue;if(String(o['目前本數']).trim()==='0')continue;const n=o['快速查找名'];if(!G.has(n))G.set(n,[]);G.get(n).push(o)}
 let h='',c=0;
 for(const [n,a] of G){if(q&&!a.some(o=>Object.values(o).some(v=>norm(v).includes(q))))continue;c++;
 const V=new Map;for(const o of a){const v=String(o['集數']||'').trim();if(!V.has(v))V.set(v,[]);V.get(v).push(o)}
@@ -50,6 +54,9 @@ h+='</div></div>'}
 h+='</section>'}
 $('r').innerHTML=h;
 $('s').textContent=!D.rows.length?'還沒有資料，請在下方匯入清單檔。':(c?'找到 '+c+' 部作品':'查不到，可換作者名或原文書名')+'。匯入日期：'+D.date}
+let tab='';
+for(const k of ['','小說','漫畫','同人誌','工具書']){const b=document.createElement('button');b.type='button';b.textContent=k||'全部';b.setAttribute('aria-pressed',k===tab);
+b.onclick=()=>{tab=k;for(const x of $('n').children)x.setAttribute('aria-pressed',x===b);draw()};$('n').append(b)}
 $('q').oninput=draw;
 $('f').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=decode(await f.arrayBuffer());
 if(t===null){$('s').textContent='匯入失敗：文字編碼不符。請在 Excel 另存為「Unicode 文字」後再匯入。';e.target.value='';return}
