@@ -20,11 +20,10 @@ nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 nav button{font:inherit;font-size:14px;padding:4px 12px;border:1px solid var(--p);border-radius:6px;background:var(--card);color:var(--p)}
 nav button[aria-pressed=true]{background:var(--p);color:var(--bg)}
 </style></head><body><main>
+<p><label>匯入 Excel 的「Unicode 文字」檔或 UTF-8 CSV（會取代目前資料）<br><input type="file" id="f" accept=".txt,.csv,text/plain,text/csv"></label></p>
 <input type="search" id="q" placeholder="書名、作者或 ISBN" aria-label="搜尋藏書">
 <nav id="n" aria-label="書籍種類"></nav>
 <p id="s"></p><div id="r"></div>
-<p><label>匯入 Excel 的「Unicode 文字」檔或 UTF-8 CSV（會取代目前資料）<br><input type="file" id="f" accept=".txt,.csv,text/plain,text/csv"></label></p>
-<p>版本：2026-12-31 分類分頁版</p>
 </main><script>
 const $=i=>document.getElementById(i),K='shelf1';let D={rows:[],date:''};
 try{D=JSON.parse(localStorage.getItem(K))||D}catch(e){}
@@ -54,7 +53,7 @@ return '<span class="t'+(e?' e':'')+'">'+esc(o['版本語言']||'語言未填')+
 h+='</div></div>'}
 h+='</section>'}
 $('r').innerHTML=h;
-$('s').textContent=!D.rows.length?'還沒有資料，請在下方匯入清單檔。':(c?'找到 '+c+' 部作品':'查不到，可換作者名或原文書名')+'。匯入日期：'+D.date}
+$('s').textContent=!D.rows.length?'還沒有資料，請在上方匯入清單檔。':(c?'找到 '+c+' 部作品':'查不到，可換作者名或原文書名')+'。匯入日期：'+D.date}
 let tab='';
 for(const k of ['','小說','漫畫','同人誌','工具書']){const b=document.createElement('button');b.type='button';b.textContent=k||'全部';b.setAttribute('aria-pressed',k===tab);
 b.onclick=()=>{tab=k;for(const x of $('n').children)x.setAttribute('aria-pressed',x===b);draw()};$('n').append(b)}
