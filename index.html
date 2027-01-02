@@ -49,7 +49,7 @@ h+='<section><h2>'+esc(n)+T.map(t=>' <small style="font-weight:400;color:var(--s
 for(const [v,l] of [...V].sort((x,y)=>x[0].localeCompare(y[0],undefined,{numeric:true}))){
 h+='<div class="v"><b>'+(/^\d+$/.test(v)?'第 '+v+' 集':esc(v||'單本'))+'</b><div>';
 h+=l.map(o=>{const e=(o['形式']||'').includes('電子');const k=Number(o['目前本數']);
-return '<span class="t'+(e?' e':'')+'">'+esc(o['版本語言']||'語言未填')+' '+esc(o['形式']||'形式未填')+(o['平台']?'／'+esc(o['平台']):'')+(k>1?' ×'+k:'')+'</span>'}).join('');
+return '<span class="t'+(e?' e':'')+'">'+esc(o['版本語言']||'語言未填')+' '+esc(o['形式']||'形式未填')+(o['平台']?'／'+esc(o['平台']):'')+(o['版別']?'・'+esc(o['版別']):'')+(k>1?' ×'+k:'')+'</span>'}).join('');
 h+='</div></div>'}
 h+='</section>'}
 $('r').innerHTML=h;
