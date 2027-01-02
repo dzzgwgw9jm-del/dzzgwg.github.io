@@ -12,8 +12,9 @@ input[type=search]{box-sizing:border-box;width:100%;font-size:18px;padding:12px;
 p{color:var(--sub);font-size:14px}
 section{background:var(--card);border-left:4px solid var(--p);padding:10px 12px;margin:12px 0}
 h2{font-size:17px;margin:0}
-.v{display:flex;gap:10px;border-top:1px solid var(--line);padding:6px 0}
-.v b{flex:0 0 4em}
+.v{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:6px 0}
+.v b{flex:0 0 6.5em}
+.vol{white-space:nowrap}
 .t{display:inline-block;border:1px solid var(--p);border-radius:4px;padding:0 6px;margin:0 6px 4px 0;font-size:14px}
 .e{border-style:dashed}
 nav{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -41,14 +42,15 @@ r.push(c);R.push(r);return R}
 const tag=o=>{const e=(o['形式']||'').includes('電子');const k=Number(o['目前本數']);
 return '<span class="t'+(e?' e':'')+'">'+esc(o['版本語言']||'語言未填')+' '+esc(o['形式']||'形式未填')+(o['平台']?'／'+esc(o['平台']):'')+(o['版別']?'・'+esc(o['版別']):'')+(k>1?' ×'+k:'')+'</span>'};
 function draw(){const q=norm($('q').value),G=new Map;
-for(const o of D.rows){if(tab&&String(o['種類']||'').trim()!==tab)continue;if(String(o['目前本數']).trim()==='0')continue;const dj=tab==='同人誌';const n=dj?'原作：'+(o['原作']||'未填')+'／CP：'+(o['cp']||o['CP']||o['Cp']||'未填'):o['快速查找名'];if(!G.has(n))G.set(n,[]);G.get(n).push(o)}
+for(const o of D.rows){if(tab&&String(o['種類']||'').trim()!==tab)continue;if(String(o['目前本數']).trim()==='0')continue;const dj=tab==='同人誌';const n=dj?'原作：'+(o['原作']||'未填'):o['快速查找名'];if(!G.has(n))G.set(n,[]);G.get(n).push(o)}
 let h='',c=0;
 const list=[...G];if(tab==='同人誌')list.sort((x,y)=>x[0].localeCompare(y[0]));
 for(const [n,a] of list){if(q&&!a.some(o=>Object.values(o).some(v=>norm(v).includes(q))))continue;c++;
 if(tab==='同人誌'){const W=new Map;for(const o of a){const k=o['快速查找名'];if(!W.has(k))W.set(k,[]);W.get(k).push(o)}
 h+='<section><h2>'+esc(n)+'</h2>';
-for(const [w,l] of W){const au=[...new Set(l.map(o=>o['作者']).filter(Boolean))].join('、');
-h+='<div class="v"><div style="flex:0 0 45%;overflow-wrap:anywhere">'+esc(w)+(au?'<br><small style="color:var(--sub)">'+esc(au)+'</small>':'')+'</div><div>'+l.map(o=>{const v=String(o['集數']||'').trim();return (v&&v!=='單本'?'<small>'+esc(/^\d+$/.test(v)?'第 '+v+' 集':v)+'</small> ':'')+tag(o)}).join('<br>')+'</div></div>'}
+for(const [w,l] of W){const U=(...k)=>[...new Set(l.map(o=>k.map(x=>o[x]).find(Boolean)).filter(Boolean))].join('、');
+const au=[['作者',U('作者')],['CP',U('cp','CP','Cp')]].filter(x=>x[1]).map(x=>x[0]+'：'+esc(x[1])).join('<br>');
+h+='<div class="v"><div style="flex:0 0 45%;overflow-wrap:anywhere">'+esc(w)+(au?'<br><small style="color:var(--sub)">'+au+'</small>':'')+'</div><div>'+l.map(o=>{const v=String(o['集數']||'').trim();return (v&&v!=='單本'?'<small class="vol">'+esc(/^\d+$/.test(v)?'第 '+v+' 集':v)+'</small> ':'')+tag(o)}).join('<br>')+'</div></div>'}
 h+='</section>';continue}
 const V=new Map,M=new Set(a.map(o=>o['種類']||'')).size>1;for(const o of a){const v=(M?(o['種類']||'種類未填'):'')+'\t'+String(o['集數']||'').trim();if(!V.has(v))V.set(v,[]);V.get(v).push(o)}
 const T=[...new Set(a.flatMap(o=>['英文書名','日文書名','韓文書名'].map(k=>{let t=String(o[k]||'').trim();const v=String(o['集數']||'').trim();if(/^\d+$/.test(v)&&t.endsWith(' '+v))t=t.slice(0,-v.length).trim();return t})))].filter(t=>t&&norm(t)!==norm(n));
@@ -62,8 +64,13 @@ h+='</section>'}
 $('r').innerHTML=h;
 $('s').textContent=!D.rows.length?'還沒有資料，請在上方匯入清單檔。':(c?'找到 '+c+(tab==='同人誌'?' 組':' 部作品'):'查不到，可換作者名或原文書名')+'。匯入日期：'+D.date}
 let tab='';
-for(const k of ['','小說','漫畫','同人誌','工具書']){const b=document.createElement('button');b.type='button';b.textContent=k||'全部';b.setAttribute('aria-pressed',k===tab);
-b.onclick=()=>{tab=k;for(const x of $('n').children)x.setAttribute('aria-pressed',x===b);draw()};$('n').append(b)}
+function tabs(){const all=[...new Set(D.rows.filter(o=>String(o['目前本數']).trim()!=='0').map(o=>String(o['種類']||'').trim()).filter(Boolean))];
+const base=['小說','漫畫','同人誌','個人誌','工具書'];
+const list=['',...base.filter(k=>all.includes(k)),...all.filter(k=>!base.includes(k))];
+if(!list.includes(tab))tab='';$('n').textContent='';
+for(const k of list){const b=document.createElement('button');b.type='button';b.textContent=k||'全部';b.setAttribute('aria-pressed',k===tab);
+b.onclick=()=>{tab=k;for(const x of $('n').children)x.setAttribute('aria-pressed',x===b);draw()};$('n').append(b)}}
+tabs();
 $('q').oninput=draw;
 $('f').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=decode(await f.arrayBuffer());
 if(t===null){$('s').textContent='匯入失敗：文字編碼不符。請在 Excel 另存為「Unicode 文字」後再匯入。';e.target.value='';return}
@@ -71,6 +78,6 @@ const R=parse(t);
 const i=R.findIndex(r=>r.includes('快速查找名'));
 if(i<0){$('s').textContent='匯入失敗：找不到「快速查找名」欄位。';return}
 const H=R[i];D={date:new Date().toLocaleDateString('zh-TW'),rows:R.slice(i+1).map(r=>Object.fromEntries(H.map((k,j)=>[k,(r[j]||'').trim()]))).filter(o=>o['快速查找名'])};
-try{localStorage.setItem(K,JSON.stringify(D))}catch(x){}draw();e.target.value=''};
+try{localStorage.setItem(K,JSON.stringify(D))}catch(x){}tabs();draw();e.target.value=''};
 draw();
 </script></body></html>
